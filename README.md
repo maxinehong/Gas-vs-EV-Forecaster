@@ -2,7 +2,9 @@
 
 A single-page tool for comparing what two vehicles will cost to buy and run over the years you own them, in today's Canadian dollars. Each vehicle can be gas, hybrid, plug-in hybrid or electric.
 
-Open `gas-vs-ev-forecaster.html` in a browser. Nothing needs to be installed.
+Open `index.html` in a browser, or visit the deployed site. Nothing needs to be installed.
+
+`index.html` is the standalone web page. `gas-vs-ev-forecaster.html` is the same page without the HTML wrapper, used for the claude.ai version.
 
 ## What it does
 

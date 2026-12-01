@@ -1,0 +1,1023 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Compare the cost of buying and running two vehicles (gas, hybrid, plug-in hybrid or electric) in Canadian dollars, with break-even and ROI.">
+<style>body{margin:0}[hidden]{display:none!important}img{max-width:100%}:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}</style>
+<title>Gas vs EV Forecaster</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&display=swap">
+<style>
+/* Layout: a scrolling deck, one full-height section per step, revealed as you scroll; results, chart and tables follow the seven input steps. One deliberate light look: beige-white ground, light green for headings, group labels and dropdowns. */
+:root {
+  color-scheme: light;
+  --bg: #f6f1e7;
+  --surface: #fcfaf5;
+  --surface-2: #f4efe4;
+  --ink: #2b2a24;
+  --muted: #6b685b;
+  --line: #e4dccb;
+  --sign: #5f7d5c;
+  --sign-ink: #fcfaf5;
+  --leaf: #dfe9d4;
+  --leaf-line: #c8d8b9;
+  --leaf-ink: #2f4a2e;
+  --serA: #2e6b45;
+  --serB: #8fae62;
+  --good: #0a7a3a;
+  --bad: #c03434;
+  --font-display: "Gowun Batang", Georgia, "Times New Roman", serif;
+  --font-body: "Gowun Batang", Georgia, "Times New Roman", serif;
+  --r: 8px;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.45; font-variant-numeric: tabular-nums; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; letter-spacing: .01em; }
+.wrap { max-width: 1320px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+
+.masthead { background: var(--bg); color: var(--ink); border-bottom: 1px solid var(--line); margin-top: calc(-1 * env(safe-area-inset-top, 0px)); padding-top: calc(env(safe-area-inset-top, 0px) + 22px); padding-bottom: 20px; }
+.masthead .wrap { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; }
+.masthead h1 { font-size: clamp(30px, 4.5vw, 44px); font-weight: 700; line-height: 1; }
+.masthead p { margin: 6px 0 0; max-width: 62ch; color: var(--muted); }
+.mast-right { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.pdf-btn { background: var(--sign); color: var(--sign-ink); border: 0; border-radius: 6px; padding: 7px 14px; font-weight: 700; font-size: 14px; }
+.pdf-btn:hover { opacity: .9; }
+.pdf-btn:disabled { opacity: .6; cursor: progress; }
+.pdf-btn:focus-visible { outline: 2px solid var(--sign); outline-offset: 2px; }
+.pdf-status { font-size: 13px; opacity: .9; flex-basis: 100%; text-align: right; }
+.pdf-status:empty { display: none; }
+.sign-plate { background: var(--leaf); color: var(--leaf-ink); border: 1px solid var(--leaf-line); border-radius: 6px; padding: 4px 10px; font-family: var(--font-display); font-weight: 600; font-size: 14px; letter-spacing: .08em; text-transform: uppercase; }
+
+.layout { display: flex; flex-direction: column; gap: 20px; padding-block: 20px; }
+.inputs { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+@media (max-width: 900px) { .inputs { grid-template-columns: minmax(0, 1fr); } }
+.stack { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); min-width: 0; }
+.panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 16px; background: var(--leaf); color: var(--leaf-ink); border-bottom: 1px solid var(--leaf-line); border-radius: var(--r) var(--r) 0 0; }
+.panel-head h2 { font-size: 21px; font-weight: 600; }
+.panel-head .hint { color: var(--leaf-ink); opacity: .85; font-size: 13px; }
+.panel-body { padding: 14px 16px 16px; }
+
+/* Spec sheet */
+.spec { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.spec col.c-label { width: 40%; }
+.spec th, .spec td { padding: 5px 4px; vertical-align: middle; }
+.spec thead th { text-align: left; padding-bottom: 8px; }
+.veh-head { display: flex; flex-direction: column; gap: 6px; }
+.veh-tag { display: flex; align-items: center; gap: 6px; font-family: var(--font-display); font-weight: 600; font-size: 15px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex: none; }
+.dot.A { background: var(--serA); } .dot.B { background: var(--serB); }
+.spec .group td { padding: 6px 8px; font-family: var(--font-display); font-weight: 600; font-size: 13px; letter-spacing: .1em; text-transform: uppercase; color: var(--leaf-ink); background: var(--leaf); border-radius: 4px; }
+.spec .group + tr td, .spec .group + tr th { padding-top: 8px; }
+.spec tbody tr.group:not(:first-child) td { border-top: 10px solid var(--surface); }
+.spec .lbl { font-size: 14px; color: var(--ink); }
+.spec .lbl small { display: block; color: var(--muted); font-size: 12px; line-height: 1.2; }
+.na { color: var(--muted); font-size: 13px; padding-left: 8px; }
+
+input, select { font: inherit; color: var(--ink); background: var(--surface-2); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; width: 100%; min-width: 0; }
+select { background-color: var(--leaf); border-color: var(--leaf-line); color: var(--leaf-ink); }
+input[type="number"] { text-align: right; }
+input:focus-visible, select:focus-visible, button:focus-visible { outline: 2px solid var(--sign); outline-offset: 1px; }
+.field-unit { position: relative; }
+.field-unit input { text-align: left; }
+.field-unit span { position: absolute; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 12px; pointer-events: none; white-space: nowrap; }
+.field-unit:not(.pre) span { right: 8px; }
+.field-unit.pre input { padding-left: 20px; }
+.field-unit.pre span { left: 9px; font-size: 14px; }
+.field-unit:not(.pre):focus-within span { visibility: hidden; }
+.field-unit:not(.pre):focus-within input { padding-right: 8px !important; }
+
+.assume-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; }
+@media (max-width: 420px) { .assume-grid { grid-template-columns: minmax(0, 1fr); } }
+.assume-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
+.assume-grid label small { color: var(--muted); font-size: 12px; }
+.assume-grid .full { grid-column: 1 / -1; }
+
+button { font: inherit; cursor: pointer; }
+.btn { background: transparent; color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 5px 12px; font-size: 13px; font-weight: 600; }
+.btn:hover { border-color: var(--muted); }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.seg button { background: transparent; border: 0; color: var(--muted); padding: 5px 12px; font-size: 13px; font-weight: 600; }
+.seg button[aria-pressed="true"] { background: var(--sign); color: var(--sign-ink); }
+.btn { border-color: var(--sign); color: var(--sign); }
+.btn:hover { background: var(--sign); color: var(--sign-ink); border-color: var(--sign); }
+
+/* Results */
+.kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; background: var(--line); border-radius: var(--r); overflow: hidden; border: 1px solid var(--line); }
+@media (max-width: 760px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.kpi { background: var(--surface); padding: 14px 16px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.kpi .k-label { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.kpi .k-val { font-family: var(--font-display); font-size: clamp(26px, 3vw, 34px); font-weight: 600; line-height: 1.1; overflow-wrap: anywhere; }
+.kpi .k-sub { font-size: 13px; color: var(--muted); }
+.verdict { padding: 14px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); font-size: 16px; line-height: 1.55; }
+.verdict b { font-weight: 600; }
+.pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; border: 1px solid currentColor; }
+.pill.good { color: var(--good); } .pill.bad { color: var(--bad); }
+
+.chart-box { position: relative; }
+.chart-box svg { display: block; width: 100%; height: auto; overflow: visible; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--ink); padding: 0 0 8px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend .sw { width: 16px; height: 2px; border-radius: 1px; }
+.legend .sw.dash { background: none !important; border-top: 2px dashed var(--muted); height: 0; }
+.tip { position: absolute; pointer-events: none; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; font-size: 13px; box-shadow: 0 4px 16px rgba(0,0,0,.12); min-width: 170px; z-index: 5; }
+.tip .t-h { font-weight: 600; margin-bottom: 4px; }
+.tip .t-r { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
+.tip .t-r span:first-child { display: inline-flex; align-items: center; gap: 6px; }
+.note { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+
+.tbl-scroll { overflow-x: auto; }
+table.data { width: 100%; border-collapse: collapse; font-size: 14px; }
+table.data th, table.data td { padding: 7px 10px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--line); }
+table.data th:first-child, table.data td:first-child { text-align: left; }
+table.data thead th { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+table.data tr.total td { font-weight: 700; border-top: 2px solid var(--ink); border-bottom: 0; }
+table.data td.neg { color: var(--good); }
+table.data td.pos { color: var(--bad); }
+
+.method { columns: 2 320px; column-gap: 32px; font-size: 14px; }
+.method p { margin: 0 0 10px; break-inside: avoid; }
+.method code { font-size: 13px; background: var(--surface-2); padding: 1px 4px; border-radius: 4px; }
+footer { color: var(--muted); font-size: 13px; padding-block: 8px 32px; }
+@media (prefers-reduced-motion: no-preference) { .chart-box path.line { transition: d .25s; } }
+
+/* ---------- Deck ---------- */
+html { scroll-snap-type: y proximity; scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+.layout.deck { display: block; padding-block: 0; }
+.slide { min-height: 100svh; display: flex; align-items: center; scroll-snap-align: start; padding-block: 72px 104px; border-bottom: 1px solid var(--line); }
+.slide:nth-of-type(even) { background: var(--surface); }
+.slide-inner { width: 100%; max-width: 860px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.slide.wide .slide-inner { max-width: 1160px; }
+.slide h1 { font-size: clamp(42px, 7vw, 76px); font-weight: 700; line-height: 1.02; }
+.slide h2 { font-size: clamp(30px, 4.4vw, 46px); font-weight: 700; line-height: 1.1; }
+.lede { font-size: 18px; line-height: 1.55; color: var(--muted); max-width: 60ch; margin: 0; }
+.step { align-self: flex-start; margin: 0; padding: 3px 12px; border-radius: 999px; background: var(--leaf); color: var(--leaf-ink); border: 1px solid var(--leaf-line); font-size: 13px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; min-width: 0; }
+.slide:nth-of-type(even) .card { background: var(--bg); }
+.card .spec input, .card .assume-grid input { background: var(--surface); }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 6px; }
+.primary { background: var(--sign); color: var(--sign-ink); border: 0; border-radius: 8px; padding: 11px 20px; font-weight: 700; font-size: 15px; }
+.primary:hover { filter: brightness(1.08); }
+.primary:focus-visible { outline: 2px solid var(--sign); outline-offset: 3px; }
+.actions .btn { padding: 10px 16px; border-radius: 8px; font-size: 14px; }
+.veh-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 620px) { .veh-cards { grid-template-columns: minmax(0, 1fr); } }
+.veh-card { display: flex; flex-direction: column; gap: 8px; }
+.veh-card label { font-size: 14px; color: var(--muted); margin-top: 4px; }
+.spec thead th { font-size: 14px; font-weight: 700; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.spec thead th span.vn { display: inline-flex; align-items: center; gap: 6px; }
+.spec tbody tr:first-child th, .spec tbody tr:first-child td { padding-top: 12px; }
+.spec tbody th, .spec tbody td { padding-block: 8px; }
+.skip-note { margin: 0; color: var(--muted); font-size: 16px; }
+.kpis .kpi { background: var(--surface); }
+.slide:nth-of-type(even) .kpi, .slide:nth-of-type(even) .verdict { background: var(--bg); }
+
+/* Reveal on scroll (only when the observer runs; content is visible otherwise) */
+.deck-anim .slide .reveal { opacity: 0; transform: translateY(28px); transition: opacity .7s ease, transform .7s ease; }
+.deck-anim .slide.in .reveal { opacity: 1; transform: none; }
+.deck-anim .slide.in .reveal:nth-child(2) { transition-delay: .07s; }
+.deck-anim .slide.in .reveal:nth-child(3) { transition-delay: .14s; }
+.deck-anim .slide.in .reveal:nth-child(4) { transition-delay: .21s; }
+.deck-anim .slide.in .reveal:nth-child(5) { transition-delay: .28s; }
+.deck-anim .slide.in .reveal:nth-child(n+6) { transition-delay: .35s; }
+
+/* Section rail */
+.rail { position: fixed; right: max(14px, env(safe-area-inset-right, 0px)); top: 50%; transform: translateY(-50%); z-index: 20; }
+.rail ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.rail button { display: flex; align-items: center; justify-content: flex-end; gap: 8px; background: none; border: 0; padding: 4px; color: var(--muted); }
+.rail .rail-dot { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--sign); background: transparent; flex: none; transition: transform .2s; }
+.rail .rail-label { font-size: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 4px; padding: 1px 6px; opacity: 0; transform: translateX(4px); transition: opacity .15s, transform .15s; pointer-events: none; white-space: nowrap; }
+.rail button:hover .rail-label, .rail button:focus-visible .rail-label, .rail button[aria-current="step"] .rail-label { opacity: 1; transform: none; }
+.rail button[aria-current="step"] .rail-dot { background: var(--sign); transform: scale(1.25); }
+.rail button:focus-visible { outline: 2px solid var(--sign); outline-offset: 1px; border-radius: 4px; }
+@media (max-width: 980px) { .rail { display: none; } }
+
+/* Running-total bar */
+.mini { position: fixed; left: 0; right: 0; bottom: 0; z-index: 15; background: var(--surface); border-top: 1px solid var(--line); box-shadow: 0 -4px 18px rgba(60, 50, 30, .06); padding: 10px max(16px, env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); transition: transform .3s ease; }
+.mini.off { transform: translateY(110%); }
+.mini-inner { max-width: 1160px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 22px; font-size: 14px; }
+.mini-item { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.mini-item b { font-weight: 700; }
+.mini-label { color: var(--muted); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; }
+.mini .primary { margin-left: auto; padding: 7px 14px; font-size: 14px; }
+</style>
+</head>
+<body>
+<nav class="rail" aria-label="Sections"><ol id="rail"></ol></nav>
+
+<main class="layout deck">
+  <section class="slide intro" id="s-intro" data-label="Start">
+    <div class="slide-inner">
+      <p class="step reveal">Canadian dollars · litres · kilometres</p>
+      <h1 class="reveal">Gas vs EV Forecaster</h1>
+      <p class="lede reveal">Compare what two vehicles will really cost you over the years you own them. Seven short steps cover buying, fuelling, charging and running each one. The forecast updates as you type, in today's Canadian dollars.</p>
+      <div class="reveal"><span class="sign-plate" id="plate">10-yr horizon · 20,000 km/yr</span></div>
+      <div class="actions reveal">
+        <button type="button" class="primary" data-go="s-vehicles">Start ↓</button>
+        <button type="button" class="btn" data-go="s-results">Skip to results</button>
+      </div>
+      <p class="note reveal">The boxes start with example values. Replace them with real quotes for the cars you're considering. Your inputs are saved in this browser only.</p>
+    </div>
+  </section>
+
+  <section class="slide" id="s-vehicles" data-label="Vehicles">
+    <div class="slide-inner">
+      <p class="step reveal">Step 1 of 7</p>
+      <h2 class="reveal">Which two vehicles are you comparing?</h2>
+      <p class="lede reveal">Name each one and choose its powertrain. The next steps only ask for what that powertrain needs.</p>
+      <div class="veh-cards reveal" id="vehPick"></div>
+      <div class="actions reveal">
+        <button type="button" class="primary" data-go="s-purchase">Next: Purchase ↓</button>
+        <button class="btn" id="reset" type="button">Reset to examples</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide" id="s-purchase" data-label="Purchase">
+    <div class="slide-inner">
+      <p class="step reveal">Step 2 of 7</p>
+      <h2 class="reveal">What will each one cost to buy?</h2>
+      <p class="lede reveal">Enter the sticker price before tax. Sales tax is added from your province's rate in step 6.</p>
+      <div class="card reveal">
+        <table class="spec">
+          <colgroup><col class="c-label"><col><col></colgroup>
+          <thead><tr><th></th><th><span class="vn"><span class="dot A"></span><span class="vn-A"></span></span></th><th><span class="vn"><span class="dot B"></span><span class="vn-B"></span></span></th></tr></thead>
+          <tbody id="grp-purchase"></tbody>
+        </table>
+        <p class="skip-note" hidden></p>
+      </div>
+      <div class="actions reveal"><button type="button" class="primary" data-go="s-energy">Next: Energy use ↓</button></div>
+    </div>
+  </section>
+
+  <section class="slide" id="s-energy" data-label="Energy use">
+    <div class="slide-inner">
+      <p class="step reveal">Step 3 of 7</p>
+      <h2 class="reveal">How much fuel or electricity will each use?</h2>
+      <p class="lede reveal">Use the combined rating from Natural Resources Canada's fuel consumption guide. For electricity, add 10 to 20% for winter and charging losses.</p>
+      <div class="card reveal">
+        <table class="spec">
+          <colgroup><col class="c-label"><col><col></colgroup>
+          <thead><tr><th></th><th><span class="vn"><span class="dot A"></span><span class="vn-A"></span></span></th><th><span class="vn"><span class="dot B"></span><span class="vn-B"></span></span></th></tr></thead>
+          <tbody id="grp-energy"></tbody>
+        </table>
+        <p class="skip-note" hidden></p>
+      </div>
+      <div class="actions reveal"><button type="button" class="primary" data-go="s-charging">Next: Charging setup ↓</button></div>
+    </div>
+  </section>
+
+  <section class="slide" id="s-charging" data-label="Charging">
+    <div class="slide-inner">
+      <p class="step reveal">Step 4 of 7</p>
+      <h2 class="reveal">What will home charging cost to set up?</h2>
+      <p class="lede reveal">A Level 2 charger and its installation are a one-time cost for electric and plug-in hybrid vehicles. Installation can cost more if your electrical panel needs an upgrade.</p>
+      <div class="card reveal">
+        <table class="spec">
+          <colgroup><col class="c-label"><col><col></colgroup>
+          <thead><tr><th></th><th><span class="vn"><span class="dot A"></span><span class="vn-A"></span></span></th><th><span class="vn"><span class="dot B"></span><span class="vn-B"></span></span></th></tr></thead>
+          <tbody id="grp-charging"></tbody>
+        </table>
+        <p class="skip-note" hidden>Neither vehicle plugs in, so there's nothing to fill in here.</p>
+      </div>
+      <div class="actions reveal"><button type="button" class="primary" data-go="s-running">Next: Running costs ↓</button></div>
+    </div>
+  </section>
+
+  <section class="slide" id="s-running" data-label="Running costs">
+    <div class="slide-inner">
+      <p class="step reveal">Step 5 of 7</p>
+      <h2 class="reveal">What will it cost to keep each one on the road?</h2>
+      <p class="lede reveal">Year-1 maintenance grows with inflation and with the car's age. Insurance and fees grow with inflation.</p>
+      <div class="card reveal">
+        <table class="spec">
+          <colgroup><col class="c-label"><col><col></colgroup>
+          <thead><tr><th></th><th><span class="vn"><span class="dot A"></span><span class="vn-A"></span></span></th><th><span class="vn"><span class="dot B"></span><span class="vn-B"></span></span></th></tr></thead>
+          <tbody id="grp-running"></tbody>
+        </table>
+        <p class="skip-note" hidden></p>
+      </div>
+      <div class="actions reveal"><button type="button" class="primary" data-go="s-driving">Next: Driving & money ↓</button></div>
+    </div>
+  </section>
+
+  <section class="slide" id="s-driving" data-label="Driving & money">
+    <div class="slide-inner">
+      <p class="step reveal">Step 6 of 7</p>
+      <h2 class="reveal">How will you drive and pay?</h2>
+      <p class="lede reveal">These apply to both vehicles. The discount rate converts future costs into today's dollars.</p>
+      <div class="card reveal"><div class="assume-grid" id="assume-driving"></div></div>
+      <div class="actions reveal"><button type="button" class="primary" data-go="s-prices">Next: Energy prices ↓</button></div>
+    </div>
+  </section>
+
+  <section class="slide" id="s-prices" data-label="Energy prices">
+    <div class="slide-inner">
+      <p class="step reveal">Step 7 of 7</p>
+      <h2 class="reveal">What will fuel and electricity cost?</h2>
+      <p class="lede reveal">Start from today's prices. The yearly change rates can be negative if you expect prices to fall.</p>
+      <div class="card reveal"><div class="assume-grid" id="assume-prices"></div></div>
+      <div class="actions reveal"><button type="button" class="primary" data-go="s-results">See results ↓</button></div>
+    </div>
+  </section>
+
+  <section class="slide wide" id="s-results" data-label="Results">
+    <div class="slide-inner">
+      <p class="step reveal">Your forecast</p>
+      <h2 class="reveal">Here's what each vehicle will cost you</h2>
+      <div class="kpis reveal" id="kpis"></div>
+      <div class="verdict reveal" id="verdict"></div>
+      <div class="actions reveal">
+        <button type="button" class="primary" data-go="s-chart">See the chart ↓</button>
+        <button type="button" class="pdf-btn" id="pdfBtn" hidden>Download PDF</button>
+        <span class="pdf-status" id="pdfStatus" aria-live="polite"></span>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide wide" id="s-chart" data-label="Chart">
+    <div class="slide-inner">
+      <h2 class="reveal">Cumulative cost &amp; break-even</h2>
+      <div class="card reveal">
+        <div class="legend" id="legCum"></div>
+        <div class="chart-box" id="chartCum"></div>
+        <p class="note" id="cumNote"></p>
+      </div>
+      <div class="actions reveal"><button type="button" class="primary" data-go="s-breakdown">Next: Where the money goes ↓</button></div>
+    </div>
+  </section>
+
+  <section class="slide wide" id="s-breakdown" data-label="Breakdown">
+    <div class="slide-inner">
+      <h2 class="reveal">Where the money goes</h2>
+      <p class="lede reveal">Each cost in today's dollars. In the last column, green means vehicle B costs less on that line and red means it costs more.</p>
+      <div class="card tbl-scroll reveal"><table class="data" id="breakdown"></table></div>
+      <div class="actions reveal"><button type="button" class="primary" data-go="s-yearly">Next: Year by year ↓</button></div>
+    </div>
+  </section>
+
+  <section class="slide wide" id="s-yearly" data-label="Year by year">
+    <div class="slide-inner">
+      <h2 class="reveal">Year by year</h2>
+      <div class="reveal"><div class="seg" role="group" aria-label="Vehicle">
+        <button type="button" id="yrA" aria-pressed="true">Vehicle A</button>
+        <button type="button" id="yrB" aria-pressed="false">Vehicle B</button>
+      </div></div>
+      <div class="card tbl-scroll reveal"><table class="data" id="yearly"></table></div>
+      <div class="actions reveal"><button type="button" class="primary" data-go="s-method">Next: How it's calculated ↓</button></div>
+    </div>
+  </section>
+
+  <section class="slide wide" id="s-method" data-label="Method">
+    <div class="slide-inner">
+      <h2 class="reveal">How it's calculated</h2>
+      <div class="card method reveal">
+        <p><b>Total cost (present value).</b> Every future cost is converted to today's dollars with your discount rate: <code>PV = cost&#8202;/&#8202;(1&nbsp;+&nbsp;r)<sup>t</sup></code>, with costs counted at the end of each year. Total cost = upfront cost + PV of all running costs over the years you own it. Lower is better.</p>
+        <p><b>Upfront cost.</b> Sticker price plus sales tax (GST/HST and PST), minus rebates and credits. For electric and plug-in vehicles, the home charger and installation (minus any utility rebate) are added as a one-time fixed cost.</p>
+        <p><b>Energy prices.</b> Gas starts at the price you enter and changes by its own yearly rate. Electricity is a blend of your home rate and public fast-charging rate, weighted by how much charging happens at home, and changes by its own yearly rate. Either rate can be negative.</p>
+        <p><b>Maintenance, insurance and fees.</b> These rise with general inflation. Maintenance also rises with the car's age by the per-vehicle rate you set, since older cars need more work.</p>
+        <p><b>Break-even.</b> The point where the two cumulative cost lines cross, interpolated to the month. This is the point where the pricier vehicle has earned back its extra upfront cost through lower running costs.</p>
+        <p><b>ROI and IRR.</b> Treats the extra upfront spend on the pricier vehicle as an investment. ROI = net present savings ÷ upfront premium. IRR is the annual return that the premium earns through lower running costs. If IRR beats your discount rate, the premium is worth paying.</p>
+      </div>
+      <p class="note reveal">Projections depend entirely on your inputs. Incentives change often, so check current federal, provincial and utility programs before deciding.</p>
+      <div class="actions reveal"><button type="button" class="btn" data-go="s-intro">Back to start ↑</button></div>
+    </div>
+  </section>
+</main>
+
+<div class="mini off" id="mini" aria-label="Running totals">
+  <div class="mini-inner">
+    <span class="mini-label">Total cost so far</span>
+    <span class="mini-item"><span class="dot A"></span><span class="vn-A"></span> <b id="miniA"></b></span>
+    <span class="mini-item"><span class="dot B"></span><span class="vn-B"></span> <b id="miniB"></b></span>
+    <span class="mini-item"><span class="mini-label">Break-even</span> <b id="miniBE"></b></span>
+    <button type="button" class="primary" data-go="s-results">Results</button>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+<script>
+(function () {
+  "use strict";
+  const STORE_KEY = "gas-vs-ev-forecaster-ca-v2";
+
+  const PRESETS = {
+    gas_sedan:   { label: "Gas sedan",          name: "Gas sedan",          type: "gas",    price: 34000, incentive: 0, lp100: 7.4, kwh: 0,  eshare: 0,   home: 0,  charger: 0,   install: 0,    rebate: 0,   maint: 1100, aging: 6, ins: 2000, fees: 150 },
+    hybrid_sedan:{ label: "Hybrid sedan",       name: "Hybrid sedan",       type: "hybrid", price: 38000, incentive: 0, lp100: 4.7, kwh: 0,  eshare: 0,   home: 0,  charger: 0,   install: 0,    rebate: 0,   maint: 1000, aging: 5, ins: 2050, fees: 150 },
+    gas_suv:     { label: "Gas SUV",            name: "Gas SUV",            type: "gas",    price: 46000, incentive: 0, lp100: 9.4, kwh: 0,  eshare: 0,   home: 0,  charger: 0,   install: 0,    rebate: 0,   maint: 1300, aging: 6, ins: 2300, fees: 150 },
+    phev_suv:    { label: "Plug-in hybrid SUV", name: "Plug-in hybrid SUV", type: "phev",   price: 54000, incentive: 0, lp100: 6.2, kwh: 22, eshare: 45,  home: 90, charger: 800, install: 1200, rebate: 0,   maint: 1050, aging: 5, ins: 2400, fees: 150 },
+    ev_sedan:    { label: "Electric sedan",     name: "Electric sedan",     type: "ev",     price: 52000, incentive: 0, lp100: 0,   kwh: 17, eshare: 100, home: 85, charger: 800, install: 1500, rebate: 0,   maint: 650,  aging: 4, ins: 2400, fees: 150 },
+    ev_suv:      { label: "Electric SUV",       name: "Electric SUV",       type: "ev",     price: 62000, incentive: 0, lp100: 0,   kwh: 21, eshare: 100, home: 85, charger: 800, install: 1500, rebate: 0,   maint: 750,  aging: 4, ins: 2600, fees: 150 }
+  };
+  const DEFAULT_GLOBAL = { km: 20000, years: 10, discount: 5, inflation: 2.5, tax: 13, gas: 1.55, gasChg: 2.5, elecHome: 0.15, elecPub: 0.50, elecChg: 3 };
+  const TYPES = [["gas", "Gas"], ["hybrid", "Hybrid"], ["phev", "Plug-in hybrid"], ["ev", "Electric"]];
+  const GAS = ["gas", "hybrid", "phev"], ELEC = ["phev", "ev"], ALL = ["gas", "hybrid", "phev", "ev"];
+
+  // Vehicle spec rows
+  const SPEC = [
+    { group: "Purchase", key: "purchase" },
+    { k: "price", label: "Sticker price", unit: "$", pre: true, step: 500, types: ALL },
+    { k: "incentive", label: "Rebates & tax credits", sub: "Subtracted from upfront cost", unit: "$", pre: true, step: 250, types: ALL },
+    { group: "Energy use", key: "energy" },
+    { k: "lp100", label: "Fuel consumption", sub: "Combined rating", unit: "L/100km", step: 0.1, types: GAS },
+    { k: "kwh", label: "Electricity use", sub: "Include charging losses", unit: "kWh/100km", step: 0.5, types: ELEC },
+    { k: "eshare", label: "Distance on electricity", unit: "%", step: 5, types: ["phev"] },
+    { k: "home", label: "Charged at home", sub: "Rest is public fast charging", unit: "%", step: 5, types: ELEC },
+    { group: "Charging setup (one-time)", key: "charging" },
+    { k: "charger", label: "Home charger", sub: "Level 2 hardware", unit: "$", pre: true, step: 50, types: ELEC },
+    { k: "install", label: "Installation", sub: "Electrician, permit, panel work", unit: "$", pre: true, step: 100, types: ELEC },
+    { k: "rebate", label: "Charger rebate", unit: "$", pre: true, step: 50, types: ELEC },
+    { group: "Running costs", key: "running" },
+    { k: "maint", label: "Maintenance, year 1", unit: "$", pre: true, step: 50, types: ALL },
+    { k: "aging", label: "Maintenance rise with age", sub: "On top of inflation", unit: "%/yr", step: 0.5, types: ALL },
+    { k: "ins", label: "Insurance", unit: "$/yr", step: 50, types: ALL },
+    { k: "fees", label: "Registration & fees", sub: "Varies by province", unit: "$/yr", step: 25, types: ALL }
+
+  ];
+  const ASSUME = [
+    { k: "km", slide: "driving", label: "Distance driven per year", unit: "km", step: 1000 },
+    { k: "years", slide: "driving", label: "Years of ownership", unit: "yrs", step: 1, min: 1, max: 20 },
+    { k: "discount", slide: "driving", label: "Discount rate", sub: "Your return on money elsewhere", unit: "%", step: 0.25 },
+    { k: "inflation", slide: "driving", label: "General inflation", sub: "Applied to maintenance, insurance, fees", unit: "%/yr", step: 0.1 },
+    { k: "tax", slide: "driving", label: "Sales tax", sub: "GST/HST + PST for your province", unit: "%", step: 0.25 },
+    { k: "gas", slide: "prices", label: "Gas price today", sub: "Regular, per litre", unit: "$/L", step: 0.01 },
+    { k: "gasChg", slide: "prices", label: "Gas price change", sub: "Negative if you expect it to fall", unit: "%/yr", step: 0.5 },
+    { k: "elecHome", slide: "prices", label: "Home electricity", unit: "$/kWh", step: 0.01 },
+    { k: "elecPub", slide: "prices", label: "Public fast charging", unit: "$/kWh", step: 0.01 },
+    { k: "elecChg", slide: "prices", label: "Electricity price change", sub: "Negative if you expect it to fall", unit: "%/yr", step: 0.5 }
+  ];
+
+  let state = load() || freshState();
+  let yrVeh = "A";
+
+  function freshState() {
+    return { A: Object.assign({ preset: "gas_sedan" }, PRESETS.gas_sedan), B: Object.assign({ preset: "ev_sedan" }, PRESETS.ev_sedan), g: Object.assign({}, DEFAULT_GLOBAL) };
+  }
+  function load() {
+    try { const s = JSON.parse(localStorage.getItem(STORE_KEY)); if (s && s.A && s.B && s.g) return s; } catch (e) {}
+    return null;
+  }
+  function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {} }
+
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const money0 = new Intl.NumberFormat("en-CA", { style: "currency", currency: "CAD", maximumFractionDigits: 0 });
+  const fm = (n) => money0.format(Math.round(n)).replace("-$", "−$");
+  const fk = (n) => { const a = Math.abs(n); const s = n < 0 ? "−" : ""; return a >= 1000 ? s + "$" + (a / 1000).toFixed(a >= 10000 ? 0 : 1).replace(/\.0$/, "") + "k" : s + "$" + Math.round(a); };
+  const pct = (n, d = 1) => (n * 100).toFixed(d) + "%";
+  const ym = (x) => { const y = Math.floor(x + 1e-9); let m = Math.round((x - y) * 12); let yy = y; if (m === 12) { yy++; m = 0; } return (yy ? yy + " yr" : "") + (yy && m ? " " : "") + (m ? m + " mo" : "") || "0 mo"; };
+
+  // ---------- Build inputs ----------
+  function unitInput(id, val, unit, pre, step, extra = "") {
+    const pad = pre ? "" : ` style="padding-right:calc(${unit.length}ch + 12px)"`;
+    return `<div class="field-unit${pre ? " pre" : ""}"><input type="number" id="${id}" value="${val}" step="${step}" ${extra} inputmode="decimal"${pad}><span>${unit}</span></div>`;
+  }
+  function buildSpec() {
+    $("vehPick").innerHTML = ["A", "B"].map((v) => `<div class="card veh-card">
+        <div class="veh-tag"><span class="dot ${v}"></span>Vehicle ${v}</div>
+        <label for="${v}-name">Name</label>
+        <input type="text" id="${v}-name" value="${esc(state[v].name)}">
+        <label for="${v}-type">Powertrain</label>
+        <select id="${v}-type">${TYPES.map(([k, l]) => `<option value="${k}"${state[v].type === k ? " selected" : ""}>${l}</option>`).join("")}</select>
+      </div>`).join("");
+    const bodies = {}; let key = null;
+    SPEC.forEach((r) => {
+      if (r.group) { key = r.key; bodies[key] = ""; return; }
+      const cell = (v) => `<td data-cell="${v}-${r.k}">${unitInput(`${v}-${r.k}`, state[v][r.k], r.unit, r.pre, r.step, 'min="0"')}<span class="na" hidden>n/a</span></td>`;
+      bodies[key] += `<tr data-row="${r.k}"><th scope="row" class="lbl" style="text-align:left;font-weight:500">${r.label}${r.sub ? `<small>${r.sub}</small>` : ""}</th>${cell("A")}${cell("B")}</tr>`;
+    });
+    Object.keys(bodies).forEach((k) => { $("grp-" + k).innerHTML = bodies[k]; });
+    ["driving", "prices"].forEach((sl) => {
+      $("assume-" + sl).innerHTML = ASSUME.filter((a) => a.slide === sl).map((a) => `<label for="g-${a.k}">${a.label}${a.sub ? `<small>${a.sub}</small>` : ""}${unitInput("g-" + a.k, state.g[a.k], a.unit, false, a.step, a.min != null ? `min="${a.min}" max="${a.max}"` : "")}</label>`).join("");
+    });
+    setNames();
+  }
+  function setNames() {
+    ["A", "B"].forEach((v) => document.querySelectorAll(".vn-" + v).forEach((el) => { el.textContent = state[v].name; }));
+  }
+  function applyVisibility() {
+    SPEC.forEach((r) => {
+      if (r.group) return;
+      let any = false;
+      ["A", "B"].forEach((v) => {
+        const on = r.types.includes(state[v].type);
+        any = any || on;
+        const td = document.querySelector(`[data-cell="${v}-${r.k}"]`);
+        td.querySelector(".field-unit").hidden = !on;
+        td.querySelector(".na").hidden = on;
+      });
+      document.querySelector(`[data-row="${r.k}"]`).hidden = !any;
+    });
+    SPEC.forEach((r) => {
+      if (!r.group) return;
+      const tb = $("grp-" + r.key);
+      const anyRow = Array.from(tb.querySelectorAll("tr")).some((tr) => !tr.hidden);
+      tb.closest("table").hidden = !anyRow;
+      tb.closest(".card").querySelector(".skip-note").hidden = anyRow;
+    });
+  }
+  function readInputs() {
+    ["A", "B"].forEach((v) => {
+      state[v].name = $(`${v}-name`).value.trim() || `Vehicle ${v}`;
+      state[v].type = $(`${v}-type`).value;
+      SPEC.forEach((r) => { if (r.k) state[v][r.k] = num($(`${v}-${r.k}`).value); });
+    });
+    ASSUME.forEach((a) => { state.g[a.k] = num($("g-" + a.k).value); });
+    state.g.years = Math.min(20, Math.max(1, Math.round(state.g.years || 1)));
+  }
+  const num = (s) => { const n = parseFloat(s); return isFinite(n) ? n : 0; };
+
+  // ---------- Model ----------
+  function simulate(v, g) {
+    const N = g.years, r = g.discount / 100, inf = g.inflation / 100;
+    const usesGas = GAS.includes(v.type), usesElec = ELEC.includes(v.type);
+    const eShare = v.type === "ev" ? 1 : v.type === "phev" ? clamp01(v.eshare / 100) : 0;
+    const home = clamp01(v.home / 100);
+    const chargerNet = usesElec ? Math.max(0, v.charger + v.install - v.rebate) : 0;
+    const purchase = v.price * (1 + g.tax / 100) - v.incentive;
+    const upfront = purchase + chargerNet;
+    const rows = [];
+    let cumOut = upfront, pvFuel = 0, pvMaint = 0, pvOther = 0, nominal = upfront;
+    for (let t = 1; t <= N; t++) {
+      const gasP = g.gas * Math.pow(1 + g.gasChg / 100, t - 1);
+      const elecP = (home * g.elecHome + (1 - home) * g.elecPub) * Math.pow(1 + g.elecChg / 100, t - 1);
+      const gasCost = usesGas && v.lp100 > 0 ? g.km * (1 - eShare) * (v.lp100 / 100) * gasP : 0;
+      const elecCost = usesElec ? g.km * eShare * (v.kwh / 100) * elecP : 0;
+      const fuel = gasCost + elecCost;
+      const maint = v.maint * Math.pow(1 + inf, t - 1) * Math.pow(1 + v.aging / 100, t - 1);
+      const other = (v.ins + v.fees) * Math.pow(1 + inf, t - 1);
+      const ops = fuel + maint + other;
+      const df = 1 / Math.pow(1 + r, t);
+      cumOut += ops * df; pvFuel += fuel * df; pvMaint += maint * df; pvOther += other * df; nominal += ops;
+      rows.push({ t, gasP, elecP, gasCost, elecCost, fuel, maint, other, ops, df, pv: ops * df, cumOut });
+    }
+    const last = rows[N - 1];
+    return { upfront, purchase, chargerNet, rows, pvFuel, pvMaint, pvOther, npv: last.cumOut, nominal, usesGas, usesElec };
+  }
+  const clamp01 = (x) => Math.max(0, Math.min(1, x || 0));
+
+  // first crossing of a[] and b[] on x positions xs
+  function crossing(a, b, xs) {
+    const d = a.map((v, i) => v - b[i]);
+    const s0 = Math.sign(d[0]);
+    if (s0 === 0) return { x: xs[0], atStart: true };
+    for (let i = 1; i < d.length; i++) {
+      if (Math.sign(d[i]) !== s0) {
+        const f = d[i - 1] / (d[i - 1] - d[i]);
+        return { x: xs[i - 1] + f * (xs[i] - xs[i - 1]), behind: s0 > 0 ? "A" : "B" };
+      }
+    }
+    return null;
+  }
+  function irr(flows) {
+    const npvAt = (r) => flows.reduce((s, f, t) => s + f / Math.pow(1 + r, t), 0);
+    let lo = -0.99, hi = 10, flo = npvAt(lo), fhi = npvAt(hi);
+    if (!isFinite(flo) || Math.sign(flo) === Math.sign(fhi)) return null;
+    for (let i = 0; i < 200; i++) { const m = (lo + hi) / 2, fm_ = npvAt(m); if (Math.sign(fm_) === Math.sign(flo)) { lo = m; flo = fm_; } else hi = m; }
+    return (lo + hi) / 2;
+  }
+
+  // ---------- Charts ----------
+  function niceScale(min, max, count) {
+    const span = max - min || Math.abs(max) || 1;
+    const raw = span / count, mag = Math.pow(10, Math.floor(Math.log10(raw))), e = raw / mag;
+    const step = (e >= 7.5 ? 10 : e >= 3.5 ? 5 : e >= 1.5 ? 2 : 1) * mag;
+    const lo = Math.floor(min / step) * step, hi = Math.ceil(max / step) * step;
+    const ticks = []; for (let v = lo; v <= hi + step / 2; v += step) ticks.push(v);
+    return { lo, hi, ticks };
+  }
+  function lineChart(box, cfg) {
+    const W = Math.max(300, box.clientWidth || 600), H = W < 500 ? 240 : Math.min(400, Math.round(W * 0.32));
+    const m = { l: 52, r: W < 500 ? 12 : 104, t: 12, b: 34 };
+    const xs = cfg.xs, n = xs.length;
+    const all = cfg.series.flatMap((s) => s.values);
+    const sc = niceScale(Math.min(0, ...all), Math.max(...all), 5);
+    const X = (x) => m.l + (x - xs[0]) / ((xs[n - 1] - xs[0]) || 1) * (W - m.l - m.r);
+    const Y = (y) => m.t + (1 - (y - sc.lo) / ((sc.hi - sc.lo) || 1)) * (H - m.t - m.b);
+    let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(cfg.aria)}">`;
+    sc.ticks.forEach((tk) => {
+      svg += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(tk)}" y2="${Y(tk)}" style="stroke:var(--line)" stroke-width="1"/>`;
+      svg += `<text x="${m.l - 8}" y="${Y(tk) + 4}" text-anchor="end" font-size="12" style="fill:var(--muted)">${fk(tk)}</text>`;
+    });
+    const every = n > 12 ? 2 : 1;
+    xs.forEach((x, i) => { if (i % every === 0 || i === n - 1) svg += `<text x="${X(x)}" y="${H - m.b + 18}" text-anchor="middle" font-size="12" style="fill:var(--muted)">${x}</text>`; });
+    svg += `<text x="${W - m.r}" y="${H - 2}" text-anchor="end" font-size="11" style="fill:var(--muted)">Year</text>`;
+    if (cfg.marker) {
+      const mx = X(cfg.marker.x);
+      svg += `<line x1="${mx}" x2="${mx}" y1="${m.t}" y2="${H - m.b}" style="stroke:var(--ink)" stroke-width="1" stroke-dasharray="4 4"/>`;
+      const anchor = mx > W - m.r - 80 ? "end" : "start";
+      svg += `<text x="${mx + (anchor === "end" ? -6 : 6)}" y="${m.t + 12}" text-anchor="${anchor}" font-size="12" font-weight="600" style="fill:var(--ink)">${esc(cfg.marker.label)}</text>`;
+    }
+    cfg.series.forEach((s) => {
+      const d = s.values.map((v, i) => `${i ? "L" : "M"}${X(xs[i]).toFixed(1)},${Y(v).toFixed(1)}`).join("");
+      svg += `<path class="line" d="${d}" fill="none" style="stroke:${s.color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+    });
+    // direct end labels (wide only), nudged apart
+    if (W >= 500) {
+      const ends = cfg.series.map((s) => ({ y: Y(s.values[n - 1]), s })).sort((a, b) => a.y - b.y);
+      for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 15) ends[i].y = ends[i - 1].y + 15;
+      ends.forEach((e) => {
+        const nm = e.s.name.length > 14 ? e.s.name.slice(0, 13) + "…" : e.s.name;
+        svg += `<text x="${W - m.r + 8}" y="${e.y + 4}" font-size="12" style="fill:var(--ink)">${esc(nm)}</text>`;
+      });
+    }
+    svg += `<g class="hover" visibility="hidden"><line class="xh" y1="${m.t}" y2="${H - m.b}" style="stroke:var(--muted)" stroke-width="1"/>${cfg.series.map((s, i) => `<circle class="hd${i}" r="4.5" style="fill:${s.color};stroke:var(--surface)" stroke-width="2"/>`).join("")}</g>`;
+    svg += `<rect class="hit" x="${m.l}" y="${m.t}" width="${W - m.l - m.r}" height="${H - m.t - m.b}" fill="transparent"/>`;
+    svg += `</svg><div class="tip" hidden></div>`;
+    box.innerHTML = svg;
+
+    const svgEl = box.querySelector("svg"), g = svgEl.querySelector(".hover"), tip = box.querySelector(".tip"), hit = svgEl.querySelector(".hit");
+    const move = (ev) => {
+      const rect = svgEl.getBoundingClientRect();
+      const px = (ev.clientX - rect.left) * (W / rect.width);
+      let best = 0, bd = Infinity;
+      xs.forEach((x, i) => { const dd = Math.abs(X(x) - px); if (dd < bd) { bd = dd; best = i; } });
+      const cx = X(xs[best]);
+      g.setAttribute("visibility", "visible");
+      const xh = g.querySelector(".xh"); xh.setAttribute("x1", cx); xh.setAttribute("x2", cx);
+      cfg.series.forEach((s, i) => { const c = g.querySelector(".hd" + i); c.setAttribute("cx", cx); c.setAttribute("cy", Y(s.values[best])); });
+      tip.innerHTML = cfg.tooltip(best);
+      tip.hidden = false;
+      const scale = rect.width / W;
+      let left = cx * scale + 14;
+      if (left + tip.offsetWidth > rect.width) left = cx * scale - tip.offsetWidth - 14;
+      tip.style.left = Math.max(0, left) + "px";
+      tip.style.top = (m.t * scale + 4) + "px";
+    };
+    hit.addEventListener("pointermove", move);
+    hit.addEventListener("pointerdown", move);
+    hit.addEventListener("pointerleave", () => { g.setAttribute("visibility", "hidden"); tip.hidden = true; });
+  }
+  const legend = (items) => items.map((it) => `<span><i class="sw${it.dash ? " dash" : ""}" style="background:${it.color}"></i>${esc(it.name)}</span>`).join("");
+  const tipRow = (color, name, val) => `<div class="t-r"><span><i class="dot" style="background:${color}"></i>${esc(name)}</span><span>${val}</span></div>`;
+
+  // ---------- Render ----------
+  let last = null;
+  function render() {
+    const g = state.g, A = state.A, B = state.B;
+    const sA = simulate(A, g), sB = simulate(B, g);
+    const N = g.years;
+    last = { sA, sB };
+    $("plate").textContent = `${N}-yr horizon · ${Math.round(g.km).toLocaleString("en-CA")} km/yr`;
+    $("yrA").textContent = A.name; $("yrB").textContent = B.name;
+    setNames();
+
+    // Cumulative series
+    const xs = [0, ...sA.rows.map((r) => r.t)];
+    const cA = [sA.upfront, ...sA.rows.map((r) => r.cumOut)];
+    const cB = [sB.upfront, ...sB.rows.map((r) => r.cumOut)];
+    const cross = crossing(cA, cB, xs);
+
+    // Premium / ROI
+    const upDiff = sB.upfront - sA.upfront; // >0 => B pricier
+    const pricier = Math.abs(upDiff) < 1 ? null : upDiff > 0 ? "B" : "A";
+    const cheaper = pricier === "A" ? "B" : "A";
+    const S = { A: sA, B: sB }, V = { A, B };
+    let roi = null, rate = null, premium = Math.abs(upDiff);
+    if (pricier) {
+      const gain = S[cheaper].npv - S[pricier].npv;
+      roi = gain / premium;
+      const flows = [-premium];
+      for (let i = 0; i < N; i++) flows.push(S[cheaper].rows[i].ops - S[pricier].rows[i].ops);
+      rate = irr(flows);
+    }
+    const winner = sA.npv <= sB.npv ? "A" : "B";
+    const adv = Math.abs(sA.npv - sB.npv);
+
+    // KPIs
+    const kms = g.km * N || 1;
+    const be = beText(cross);
+    Object.assign(last, { xs, cA, cB, cross, be, roi, rate, premium, pricier });
+    $("miniA").textContent = fm(sA.npv); $("miniB").textContent = fm(sB.npv); $("miniBE").textContent = be.val;
+    $("kpis").innerHTML = [
+      kpi(`<span class="dot A"></span>${esc(A.name)}`, fm(sA.npv), `Total cost, present value · ${(sA.npv / kms * 100).toFixed(1)}¢/km`),
+      kpi(`<span class="dot B"></span>${esc(B.name)}`, fm(sB.npv), `Total cost, present value · ${(sB.npv / kms * 100).toFixed(1)}¢/km`),
+      kpi("Break-even", be.val, be.sub),
+      kpi("ROI on premium", roi == null ? "—" : pct(roi, 0), pricier ? `${fm(premium)} extra upfront · IRR ${rate == null ? "n/a" : pct(rate)}` : "Same upfront cost")
+    ].join("");
+
+    // Verdict
+    const opsY1 = { A: sA.rows[0].ops, B: sB.rows[0].ops };
+    let txt = "";
+    if (pricier) {
+      const yrSave = opsY1[cheaper] - opsY1[pricier];
+      const chargerNote = S[pricier].chargerNet > 0 ? `, including ${fm(S[pricier].chargerNet)} for home charging` : "";
+      txt += `<b>${esc(V[pricier].name)}</b> costs <b>${fm(premium)}</b> more upfront${chargerNote}. `;
+      txt += yrSave >= 0 ? `It saves <b>${fm(yrSave)}</b> in running costs in year 1. ` : `It also costs <b>${fm(-yrSave)}</b> more to run in year 1. `;
+    }
+    txt += `Over ${N} years, in today's dollars, <b>${esc(V[winner].name)}</b> is cheaper by <b>${fm(adv)}</b>`;
+    txt += pricier ? (winner === pricier ? ` <span class="pill good">premium pays off</span>` : ` <span class="pill bad">premium doesn't pay off</span>`) : ".";
+    if (pricier && rate != null) txt += `<br>The premium earns about <b>${pct(rate)}</b> a year, ${rate >= g.discount / 100 ? "above" : "below"} your ${g.discount}% discount rate.`;
+    $("verdict").innerHTML = txt;
+
+    // Cumulative chart
+    const colA = "var(--serA)", colB = "var(--serB)";
+    $("legCum").innerHTML = legend([{ name: A.name, color: colA }, { name: B.name, color: colB }]) + (cross ? `<span><i class="sw dash"></i>Break-even</span>` : "");
+    lineChart($("chartCum"), {
+      aria: `Cumulative cost of ${A.name} and ${B.name} by year`,
+      xs, series: [{ name: A.name, color: colA, values: cA }, { name: B.name, color: colB, values: cB }],
+      marker: cross && !cross.atStart ? { x: cross.x, label: "Break-even " + ym(cross.x) } : null,
+      tooltip: (i) => `<div class="t-h">${xs[i] === 0 ? "At purchase" : "End of year " + xs[i]}</div>${tipRow(colA, A.name, fm(cA[i]))}${tipRow(colB, B.name, fm(cB[i]))}<div class="t-r" style="margin-top:4px;color:var(--muted)"><span>Gap</span><span>${fm(Math.abs(cA[i] - cB[i]))}</span></div>`
+    });
+    $("cumNote").textContent = "Money spent so far: upfront cost plus running costs, discounted to today's dollars.";
+
+    // Breakdown table
+    const lines = [
+      ["Purchase after tax &amp; credits", sA.purchase, sB.purchase],
+      ["Home charging setup", sA.chargerNet, sB.chargerNet],
+      ["Fuel &amp; electricity", sA.pvFuel, sB.pvFuel],
+      ["Maintenance", sA.pvMaint, sB.pvMaint],
+      ["Insurance &amp; fees", sA.pvOther, sB.pvOther]
+
+    ];
+    const diffCell = (d) => `<td class="${d < -0.5 ? "neg" : d > 0.5 ? "pos" : ""}">${d > 0.5 ? "+" : ""}${fm(d)}</td>`;
+    $("breakdown").innerHTML = `<thead><tr><th></th><th><span class="dot A"></span> ${esc(A.name)}</th><th><span class="dot B"></span> ${esc(B.name)}</th><th>B − A</th></tr></thead><tbody>` +
+      lines.map(([l, a, b]) => `<tr><td>${l}</td><td>${fm(a)}</td><td>${fm(b)}</td>${diffCell(b - a)}</tr>`).join("") +
+      `<tr class="total"><td>Total cost (present value)</td><td>${fm(sA.npv)}</td><td>${fm(sB.npv)}</td>${diffCell(sB.npv - sA.npv)}</tr>` +
+      `<tr><td style="color:var(--muted)">Without discounting (nominal dollars)</td><td style="color:var(--muted)">${fm(sA.nominal)}</td><td style="color:var(--muted)">${fm(sB.nominal)}</td><td style="color:var(--muted)">${fm(sB.nominal - sA.nominal)}</td></tr></tbody>`;
+
+    renderYearly();
+  }
+  function beText(cross) {
+    if (!cross) return { val: "None", sub: `Lines don't cross within ${state.g.years} years` };
+    if (cross.atStart) return { val: "Day 1", sub: "Equal upfront cost" };
+    const other = cross.behind === "A" ? "B" : "A";
+    return { val: ym(cross.x), sub: `${state[cross.behind].name} pulls ahead` };
+  }
+  const kpi = (label, val, sub) => `<div class="kpi"><div class="k-label">${label}</div><div class="k-val">${val}</div><div class="k-sub">${sub}</div></div>`;
+
+  function renderYearly() {
+    if (!last) return;
+    const v = state[yrVeh], s = yrVeh === "A" ? last.sA : last.sB;
+    const cols = ["Year"];
+    if (s.usesGas) cols.push("Gas $/L");
+    if (s.usesElec) cols.push("Elec. $/kWh");
+    cols.push("Fuel & energy", "Maintenance", "Insurance & fees", "Running cost", "Present value");
+    let html = `<thead><tr>${cols.map((c) => `<th>${c}</th>`).join("")}</tr></thead><tbody>`;
+    html += `<tr><td>0</td>${s.usesGas ? "<td></td>" : ""}${s.usesElec ? "<td></td>" : ""}<td colspan="4" style="text-align:left;color:var(--muted)">Upfront: ${fm(s.upfront)}</td><td>${fm(s.upfront)}</td></tr>`;
+    let tot = { fuel: 0, maint: 0, other: 0, ops: 0, pv: s.upfront };
+    s.rows.forEach((r) => {
+      tot.fuel += r.fuel; tot.maint += r.maint; tot.other += r.other; tot.ops += r.ops; tot.pv += r.pv;
+      html += `<tr><td>${r.t}</td>${s.usesGas ? `<td>$${r.gasP.toFixed(2)}</td>` : ""}${s.usesElec ? `<td>$${r.elecP.toFixed(3)}</td>` : ""}<td>${fm(r.fuel)}</td><td>${fm(r.maint)}</td><td>${fm(r.other)}</td><td>${fm(r.ops)}</td><td>${fm(r.pv)}</td></tr>`;
+    });
+    html += `<tr class="total"><td>Total</td>${s.usesGas ? "<td></td>" : ""}${s.usesElec ? "<td></td>" : ""}<td>${fm(tot.fuel)}</td><td>${fm(tot.maint)}</td><td>${fm(tot.other)}</td><td>${fm(tot.ops)}</td><td>${fm(tot.pv)}</td></tr></tbody>`;
+    $("yearly").innerHTML = html;
+  }
+
+  // ---------- Events ----------
+  function onChange() { readInputs(); applyVisibility(); save(); render(); }
+  function wire() {
+    document.querySelector(".layout").addEventListener("input", (e) => { if (e.target.matches("input")) onChange(); });
+    document.querySelector(".layout").addEventListener("change", (e) => {
+      const id = e.target.id || "";
+      if (id.endsWith("-type")) onChange();
+    });
+    $("reset").addEventListener("click", () => { state = freshState(); buildSpecAndKeep(); });
+    const setYr = (v) => { yrVeh = v; $("yrA").setAttribute("aria-pressed", v === "A"); $("yrB").setAttribute("aria-pressed", v === "B"); renderYearly(); };
+    $("yrA").addEventListener("click", () => setYr("A"));
+    $("yrB").addEventListener("click", () => setYr("B"));
+    let rt; window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(render, 120); });
+  }
+  function buildSpecAndKeep() { buildSpec(); applyVisibility(); save(); render(); }
+
+  // ---------- PDF export ----------
+  // jsPDF's built-in Helvetica covers Latin-1 only, so swap or drop anything outside it.
+  const P = (s) => String(s).replace(/−/g, "-").replace(/[–—]/g, "-").replace(/…/g, "...").replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/ /g, " ").replace(/[^\x00-\xFF]/g, "");
+  const slug = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "vehicle";
+
+  function buildPdf() {
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ unit: "pt", format: "letter" });
+    const W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight(), M = 48;
+    const A = state.A, B = state.B, g = state.g, L = last, N = g.years, kms = g.km * N || 1;
+    const SIGN = [95, 125, 92], CA = [46, 107, 69], CB = [143, 174, 98], INK = [31, 38, 32], MUTED = [93, 104, 92], LINE = [220, 220, 207];
+    let y = M;
+    const ensure = (h) => { if (y + h > H - M) { doc.addPage(); y = M; } };
+    const h2 = (t) => {
+      ensure(60); y += 8;
+      doc.setFont("helvetica", "bold"); doc.setFontSize(14); doc.setTextColor(...INK); doc.text(P(t), M, y);
+      y += 7; doc.setDrawColor(...LINE); doc.setLineWidth(0.75); doc.line(M, y, W - M, y); y += 16;
+    };
+    const para = (t, size = 10, color = INK, bold = false) => {
+      doc.setFont("helvetica", bold ? "bold" : "normal"); doc.setFontSize(size); doc.setTextColor(...color);
+      doc.splitTextToSize(P(t), W - 2 * M).forEach((l) => { ensure(size * 1.45); doc.text(l, M, y); y += size * 1.45; });
+    };
+    const table = (head, body, opts = {}) => {
+      doc.autoTable(Object.assign({
+        head: [head.map(P)], body: body.map((r) => r.map((c) => P(c))), startY: y, margin: { left: M, right: M },
+        theme: "grid", styles: { font: "helvetica", fontSize: 8.5, cellPadding: 4, textColor: INK, lineColor: LINE, lineWidth: 0.5 },
+        headStyles: { fillColor: [223, 233, 212], textColor: [47, 74, 46], fontStyle: "bold" },
+        didParseCell: (d) => { if (d.column.index > 0) d.cell.styles.halign = "right"; }
+      }, opts));
+      y = doc.lastAutoTable.finalY + 16;
+    };
+
+    // Header band
+    doc.setFillColor(246, 241, 231); doc.rect(0, 0, W, 80, "F");
+    doc.setDrawColor(...LINE); doc.setLineWidth(0.75); doc.line(0, 80, W, 80);
+    doc.setTextColor(...INK); doc.setFont("helvetica", "bold"); doc.setFontSize(22);
+    doc.text("Gas vs EV Forecaster", M, 42);
+    doc.setFont("helvetica", "normal"); doc.setFontSize(10);
+    doc.text(P(`${A.name} vs ${B.name}  |  ${N}-year horizon  |  ${Math.round(g.km).toLocaleString("en-CA")} km/yr  |  Generated ${new Date().toLocaleDateString("en-CA")}`), M, 62);
+    y = 112;
+
+    // Summary
+    h2("Summary");
+    para($("verdict").textContent, 10.5);
+    y += 6;
+    table(["", A.name, B.name], [
+      ["Total cost (present value)", fm(L.sA.npv), fm(L.sB.npv)],
+      ["Cost per km", (L.sA.npv / kms * 100).toFixed(1) + " cents", (L.sB.npv / kms * 100).toFixed(1) + " cents"],
+      ["Upfront cost", fm(L.sA.upfront), fm(L.sB.upfront)],
+      ["Year-1 running cost", fm(L.sA.rows[0].ops), fm(L.sB.rows[0].ops)],
+      ["Total without discounting", fm(L.sA.nominal), fm(L.sB.nominal)]
+    ]);
+    table(["Measure", "Result"], [
+      ["Break-even", `${L.be.val} (${L.be.sub})`],
+      ["Upfront premium", L.pricier ? `${fm(L.premium)} for ${state[L.pricier].name}` : "None"],
+      ["ROI on premium", L.roi == null ? "-" : pct(L.roi, 0)],
+      ["IRR on premium", L.rate == null ? "n/a" : pct(L.rate)],
+      ["Discount rate", g.discount + "%"]
+    ], { columnStyles: { 0: { cellWidth: 160 } } });
+
+    // Chart
+    h2("Cumulative cost & break-even");
+    const ch = 210; ensure(ch + 56);
+    const x0 = M + 46, x1 = W - M - 8, yt = y, yb = y + ch;
+    const all = [...L.cA, ...L.cB], sc = niceScale(Math.min(0, ...all), Math.max(...all), 5);
+    const X = (x) => x0 + (x - L.xs[0]) / ((L.xs[L.xs.length - 1] - L.xs[0]) || 1) * (x1 - x0);
+    const Y = (v) => yb - (v - sc.lo) / ((sc.hi - sc.lo) || 1) * (yb - yt);
+    doc.setFont("helvetica", "normal"); doc.setFontSize(8); doc.setTextColor(...MUTED); doc.setDrawColor(...LINE); doc.setLineWidth(0.5);
+    sc.ticks.forEach((t) => { doc.line(x0, Y(t), x1, Y(t)); doc.text(P(fk(t)), x0 - 6, Y(t) + 3, { align: "right" }); });
+    L.xs.forEach((x) => doc.text(String(x), X(x), yb + 12, { align: "center" }));
+    doc.text("Year", x1, yb + 24, { align: "right" });
+    const drawSeries = (vals, col) => { doc.setDrawColor(...col); doc.setLineWidth(1.8); for (let i = 1; i < vals.length; i++) doc.line(X(L.xs[i - 1]), Y(vals[i - 1]), X(L.xs[i]), Y(vals[i])); };
+    drawSeries(L.cA, CA); drawSeries(L.cB, CB);
+    if (L.cross && !L.cross.atStart) {
+      const mx = X(L.cross.x);
+      doc.setDrawColor(...INK); doc.setLineWidth(0.8); doc.setLineDashPattern([3, 3], 0); doc.line(mx, yt, mx, yb); doc.setLineDashPattern([], 0);
+      doc.setTextColor(...INK); doc.setFontSize(8.5);
+      const lbl = P("Break-even " + ym(L.cross.x));
+      doc.text(lbl, mx > x1 - 90 ? mx - 4 : mx + 4, yt + 10, { align: mx > x1 - 90 ? "right" : "left" });
+    }
+    y = yb + 40;
+    doc.setFontSize(9); let lx = M;
+    [[A.name, CA], [B.name, CB]].forEach(([n, c]) => { doc.setFillColor(...c); doc.rect(lx, y - 5, 16, 3, "F"); doc.setTextColor(...INK); doc.text(P(n), lx + 21, y - 2); lx += doc.getTextWidth(P(n)) + 46; });
+    y += 10;
+    para("Money spent so far: upfront cost plus running costs, discounted to today's dollars.", 8.5, MUTED);
+    y += 4;
+
+    // Breakdown
+    h2("Where the money goes (present value)");
+    const bl = [
+      ["Purchase after tax & credits", L.sA.purchase, L.sB.purchase],
+      ["Home charging setup", L.sA.chargerNet, L.sB.chargerNet],
+      ["Fuel & electricity", L.sA.pvFuel, L.sB.pvFuel],
+      ["Maintenance", L.sA.pvMaint, L.sB.pvMaint],
+      ["Insurance & fees", L.sA.pvOther, L.sB.pvOther],
+      ["Total cost (present value)", L.sA.npv, L.sB.npv]
+    ];
+    table(["", A.name, B.name, "B - A"], bl.map(([l, a, b]) => [l, fm(a), fm(b), (b - a > 0.5 ? "+" : "") + fm(b - a)]),
+      { didParseCell: (d) => { if (d.column.index > 0) d.cell.styles.halign = "right"; if (d.section === "body" && d.row.index === bl.length - 1) d.cell.styles.fontStyle = "bold"; } });
+
+    // Inputs
+    h2("Vehicle inputs");
+    const typeName = (t) => (TYPES.find(([k]) => k === t) || [t, t])[1];
+    const vRows = [["Powertrain", typeName(A.type), typeName(B.type)]];
+    SPEC.forEach((r) => {
+      if (r.group) return;
+      const onA = r.types.includes(A.type), onB = r.types.includes(B.type);
+      if (!onA && !onB) return;
+      const val = (v, on) => on ? (r.pre ? fm(v[r.k]) : `${v[r.k]} ${r.unit}`) : "n/a";
+      vRows.push([r.label, val(A, onA), val(B, onB)]);
+    });
+    table(["", A.name, B.name], vRows);
+
+    h2("Shared assumptions");
+    table(["Assumption", "Value"], ASSUME.map((a) => [a.label, `${state.g[a.k]} ${a.unit}`]), { columnStyles: { 0: { cellWidth: 220 } } });
+
+    // Year by year
+    [["A", L.sA, A], ["B", L.sB, B]].forEach(([key, s, v]) => {
+      h2(`Year by year: ${v.name}`);
+      const head = ["Year"];
+      if (s.usesGas) head.push("Gas $/L");
+      if (s.usesElec) head.push("Elec. $/kWh");
+      head.push("Fuel & energy", "Maintenance", "Insurance & fees", "Running cost", "Present value", "Cumulative");
+      const pad = () => [...(s.usesGas ? [""] : []), ...(s.usesElec ? [""] : [])];
+      const body = [["0", ...pad(), "", "", "", "Upfront", fm(s.upfront), fm(s.upfront)]];
+      const tot = { f: 0, m: 0, o: 0, ops: 0, pv: s.upfront };
+      s.rows.forEach((r) => {
+        tot.f += r.fuel; tot.m += r.maint; tot.o += r.other; tot.ops += r.ops; tot.pv += r.pv;
+        body.push([String(r.t), ...(s.usesGas ? ["$" + r.gasP.toFixed(2)] : []), ...(s.usesElec ? ["$" + r.elecP.toFixed(3)] : []), fm(r.fuel), fm(r.maint), fm(r.other), fm(r.ops), fm(r.pv), fm(r.cumOut)]);
+      });
+      body.push(["Total", ...pad(), fm(tot.f), fm(tot.m), fm(tot.o), fm(tot.ops), fm(tot.pv), ""]);
+      table(head, body, { didParseCell: (d) => { if (d.column.index > 0) d.cell.styles.halign = "right"; if (d.section === "body" && d.row.index === body.length - 1) d.cell.styles.fontStyle = "bold"; } });
+    });
+
+    // Method
+    h2("How it's calculated");
+    const eqs = [
+      ["Upfront cost", "Purchase = Price x (1 + sales tax) - rebates. ChargerNet = max(0, charger + installation - charger rebate), EV and plug-in hybrid only. Upfront = Purchase + ChargerNet, paid at year 0 and not discounted."],
+      ["Energy prices", "GasPrice(t) = gas price today x (1 + gas change)^(t-1). ElecPrice(t) = [home share x home rate + (1 - home share) x public rate] x (1 + electricity change)^(t-1)."],
+      ["Energy cost", "Gas(t) = km per year x (1 - electric share) x L/100km / 100 x GasPrice(t). Elec(t) = km per year x electric share x kWh/100km / 100 x ElecPrice(t). Electric share is 0 for gas and hybrid, your input for plug-in hybrid, 1 for EV."],
+      ["Maintenance, insurance, fees", "Maint(t) = year-1 maintenance x (1 + inflation)^(t-1) x (1 + age rise)^(t-1). Other(t) = (insurance + fees) x (1 + inflation)^(t-1). Ops(t) = Energy(t) + Maint(t) + Other(t)."],
+      ["Discounting", "DF(t) = 1 / (1 + discount rate)^t, with costs counted at the end of each year. PV(t) = Ops(t) x DF(t)."],
+      ["Total cost", "Total = Upfront + sum of PV(t) for t = 1..N. Cost per km = Total / (km per year x N). Nominal total = Upfront + sum of Ops(t), not discounted."],
+      ["Break-even", "Cum(0) = Upfront; Cum(t) = Upfront + sum of PV(1..t). Gap(t) = Cum A(t) - Cum B(t). At the first year t where the gap changes sign, break-even = (t - 1) + Gap(t-1) / (Gap(t-1) - Gap(t)), converted to months."],
+      ["ROI", "Premium = Upfront of pricier vehicle - Upfront of cheaper vehicle. ROI = (Total cheaper - Total pricier) / Premium."],
+      ["IRR", "Cash flows: CF(0) = -Premium; CF(t) = Ops cheaper(t) - Ops pricier(t). IRR is the rate where the sum of CF(t) / (1 + IRR)^t = 0, solved by bisection between -99% and 1000%. If IRR is above the discount rate, the premium pays off."]
+    ];
+    eqs.forEach(([t, d]) => { ensure(30); para(t, 10, INK, true); para(d, 9.5); y += 6; });
+    y += 4;
+    para("Not modelled: depreciation and resale value, financing, income tax, and one-off major repairs. Starting values are examples; results depend entirely on the inputs above.", 8.5, MUTED);
+
+    // Page numbers
+    const pages = doc.getNumberOfPages();
+    for (let i = 1; i <= pages; i++) {
+      doc.setPage(i); doc.setFont("helvetica", "normal"); doc.setFontSize(8); doc.setTextColor(...MUTED);
+      doc.text(`Page ${i} of ${pages}`, W - M, H - 24, { align: "right" });
+      doc.text("Gas vs EV Forecaster", M, H - 24);
+    }
+    return doc;
+  }
+
+  let downloadsApi = null;
+  async function setupPdf() {
+    const btn = $("pdfBtn"), status = $("pdfStatus");
+    const say = (t) => { status.textContent = t; };
+    btn.addEventListener("click", async () => {
+      if (!window.jspdf || !window.jspdf.jsPDF) { say("The PDF tool didn't load. Reload the page and try again."); return; }
+      if (!last) return;
+      btn.disabled = true; say("");
+      try {
+        const doc = buildPdf();
+        const filename = `gas-vs-ev-${slug(state.A.name)}-vs-${slug(state.B.name)}.pdf`;
+        if (downloadsApi) {
+          try { await downloadsApi.save({ filename, data: doc.output("blob") }); say("PDF saved."); }
+          catch (e) {
+            const code = e && e.code;
+            if (code === "declined") say("");
+            else if (code === "rate_limited") say("A save is already in progress. Try again in a moment.");
+            else if (code === "host_unavailable") { say("This app can't save files. Open the page in a browser to download the PDF."); btn.hidden = true; }
+            else { say("Couldn't save the PDF here."); }
+          }
+        } else {
+          doc.save(filename); // opened as a local file, outside claude.ai
+        }
+      } catch (e) {
+        say("Couldn't build the PDF.");
+      } finally { btn.disabled = false; }
+    });
+    if (window.claude && typeof window.claude.use === "function") {
+      try { downloadsApi = await window.claude.use("downloads"); } catch (e) { downloadsApi = null; }
+      btn.hidden = !downloadsApi;
+    } else {
+      btn.hidden = false;
+    }
+  }
+
+
+  // ---------- Deck: section rail, next buttons, reveal on scroll, running-total bar ----------
+  function setupDeck() {
+    const slides = Array.from(document.querySelectorAll(".slide"));
+    const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    $("rail").innerHTML = slides.map((sl) => `<li><button type="button" data-go="${sl.id}" aria-label="${esc(sl.dataset.label)}"><span class="rail-label">${esc(sl.dataset.label)}</span><span class="rail-dot"></span></button></li>`).join("");
+    document.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-go]");
+      if (!b) return;
+      const t = $(b.dataset.go);
+      if (t) t.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+    });
+    const STEP_IDS = ["s-vehicles", "s-purchase", "s-energy", "s-charging", "s-running", "s-driving", "s-prices"];
+    const setActive = (id) => {
+      document.querySelectorAll("#rail button").forEach((b) => { if (b.dataset.go === id) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current"); });
+      $("mini").classList.toggle("off", !STEP_IDS.includes(id));
+    };
+    if (!("IntersectionObserver" in window)) { slides.forEach((sl) => sl.classList.add("in")); return; }
+    if (!reduce) document.documentElement.classList.add("deck-anim");
+    slides[0].classList.add("in");
+    const reveal = new IntersectionObserver((entries) => {
+      entries.forEach((en) => { if (en.isIntersecting) { en.target.classList.add("in"); reveal.unobserve(en.target); } });
+    }, { threshold: 0.12 });
+    slides.forEach((sl) => reveal.observe(sl));
+    const track = new IntersectionObserver((entries) => {
+      entries.forEach((en) => { if (en.isIntersecting) setActive(en.target.id); });
+    }, { rootMargin: "-45% 0px -50% 0px" });
+    slides.forEach((sl) => track.observe(sl));
+    // A field focused by keyboard on a slide not yet revealed shows it at once.
+    document.addEventListener("focusin", (e) => { const sl = e.target.closest && e.target.closest(".slide"); if (sl) sl.classList.add("in"); });
+  }
+
+  buildSpec(); applyVisibility(); wire(); render();
+  setupDeck();
+  setupPdf();
+})();
+</script>
+</body>
+</html>

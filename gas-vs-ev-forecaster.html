@@ -414,7 +414,7 @@ html { scroll-snap-type: y proximity; scroll-behavior: smooth; }
   // Vehicle spec rows
   const SPEC = [
     { group: "Purchase", key: "purchase" },
-    { k: "price", label: "Sticker price", unit: "$", pre: true, step: 500, types: ALL },
+    { k: "price", label: "Sticker price (before tax)", sub: "Don't include tax. Sales tax is added in step 6.", unit: "$", pre: true, step: 500, types: ALL },
     { k: "incentive", label: "Rebates & tax credits", sub: "Subtracted from upfront cost", unit: "$", pre: true, step: 250, types: ALL },
     { group: "Energy use", key: "energy" },
     { k: "lp100", label: "Fuel consumption", sub: "Combined rating", unit: "L/100km", step: 0.1, types: GAS },
